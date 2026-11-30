@@ -1,6 +1,8 @@
 /data/
 /tools/mvtec_ad2_utils/
 /artifacts/
+/research_lab/cache/
+/research_lab/cache_ms/
 /.venv/
 __pycache__/
 *.py[cod]

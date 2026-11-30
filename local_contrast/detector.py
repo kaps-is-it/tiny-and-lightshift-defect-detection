@@ -13,15 +13,23 @@ class PatchDetector:
     This baseline keeps a uniform sample of training patches and uses their
     raw nearest-neighbor distances. PatchCore uses a coreset selection step
     and an additional image-level score reweighting step.
+
+    ``position_weight`` appends normalised (y, x) grid coordinates as two
+    feature channels; distances then penalise matches at different tile
+    positions. Zero disables it.
     """
 
-    def __init__(self, device: str, bank_size: int = 4096, seed: int = 42) -> None:
+    def __init__(self, device: str, bank_size: int = 4096, seed: int = 42,
+                 position_weight: float = 0.0) -> None:
         if bank_size < 1:
             raise ValueError("bank_size must be positive")
+        if position_weight < 0:
+            raise ValueError("position_weight must be non-negative")
 
         self.device = torch.device(device)
         self.bank_size = bank_size
         self.seed = seed
+        self.position_weight = position_weight
         self.backbone = resnet18(weights=ResNet18_Weights.DEFAULT).to(
             device=self.device, memory_format=torch.channels_last
         )
@@ -40,7 +48,13 @@ class PatchDetector:
         fine = F.avg_pool2d(layer2, kernel_size=3, stride=1, padding=1)
         coarse = F.avg_pool2d(layer3, kernel_size=3, stride=1, padding=1)
         coarse = F.interpolate(coarse, size=fine.shape[-2:], mode="bilinear", align_corners=False)
-        return torch.cat((fine, coarse), dim=1).permute(0, 2, 3, 1)
+        grid = torch.cat((fine, coarse), dim=1)
+        if self.position_weight > 0:
+            n, _, h, w = grid.shape
+            ys = torch.linspace(-1.0, 1.0, h, device=grid.device).view(1, 1, h, 1).expand(n, 1, h, w)
+            xs = torch.linspace(-1.0, 1.0, w, device=grid.device).view(1, 1, 1, w).expand(n, 1, h, w)
+            grid = torch.cat((grid, self.position_weight * ys, self.position_weight * xs), dim=1)
+        return grid.permute(0, 2, 3, 1)
 
     @torch.inference_mode()
     def fit(self, batches: Iterable[torch.Tensor]) -> None:

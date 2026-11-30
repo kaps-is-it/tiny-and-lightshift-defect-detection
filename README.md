@@ -8,13 +8,13 @@ Could an inspector tell when a change in conditions was making its predictions l
 
 ## My best result on Can
 
-The best Can heatmap reached **67.53% localization AU-PRO** on public MVTec AD 2 by combining six aligned photos of each part. With one photo at a time, the same model reached **66.62% across the five changed lights** and **66.71% across all six**. AU-PRO measures how well the heatmap covers individual defects. The calculation here goes up to a 5% pixel false-positive rate.
+The best Can heatmap reached **69.36% localization AU-PRO** on public MVTec AD 2 using six aligned photos of each part, up from **67.53%** with the original ensemble. With one photo at a time, the blend reached **67.98% across the five changed lights** and **68.17% across all six**. AU-PRO measures how well the heatmap covers individual defects up to a 5% pixel false-positive rate. I chose the new settings on this public split, so these are development results.
 
-The model looks at overlapping tiles at the photo’s original resolution. ResNet-18 features compare the surface with patches sampled from good cans, and a pixel-level score helps pick up small marks that are darker than their surroundings. I average the finished heatmaps from three independently sampled banks of good patches. With six photos, a second pixel-by-pixel average combines the six single-photo maps. A scratch that shows up in the same spot across several views keeps contributing to the result. [How I built and tested the ensemble](#12-one-can-under-six-lights) · [Per-light results](results/can_ensemble_multiview.json)
+The model compares ResNet-18 features from overlapping tiles at the photo’s original resolution with patches sampled from good cans. The new blend combines heatmaps that emphasize different clues. One looks for dark marks, another adds local edges, and a third looks at both dark and bright detail. Their average gives one heatmap per photo. When six aligned photos are available, averaging those maps emphasizes marks that stay in the same place under different lights. [How the refined ensemble works](#14-refining-the-can-ensemble) · [Per-light results](research_lab/results/diverse_ensemble.json)
 
 ![Six crops of the same Can defect, their single-view heatmaps, and the six-view mean beside the annotation](results/visuals/can_ensemble_views.png)
 
-*Each column shows the same 100 × 100 pixels of Can 003 under a different light, with a shared heatmap scale. On the right, the cyan outline marks the 131 annotated pixels and the panel below shows the six-view heatmap.*
+*Each column shows the same 100 × 100 pixels of Can 003 under a different light, with a shared heatmap scale. On the right, the cyan outline marks the 131 annotated pixels and the panel below shows the six-view heatmap from the original three-bank model.*
 
 ## How my model compared
 
@@ -26,16 +26,18 @@ Every model below takes one photo per prediction. All maps were scored with the 
 
 | Single-image model on public Can · AU-PRO up to 5% pixel FPR | Five changed lights | All six lights |
 | --- | ---: | ---: |
-| **My three-bank ensemble** | **66.62%** | **66.71%** |
+| **My three-member ensemble** | **67.98%** | **68.17%** |
+| My dark-detail and gradient ensemble | 67.88% | 68.11% |
+| My original three-bank ensemble | 66.62% | 66.71% |
 | Released CAT checkpoint | 33.87% | 34.86% |
 | Anomalib PatchCore | 6.83% | 7.30% |
 | Released SuperADD reference bank | 4.91% | 4.95% |
 | Anomalib PaDiM | 2.14% | 2.20% |
 | Anomalib STFPM | 2.08% | 2.09% |
 
-The table makes the gap concrete. CAT is the strongest existing model at 33.87% on the five changed lights; the Anomalib runs and the released SuperADD bank land between 2% and 7%; my single-image ensemble reaches 66.62%. Under changed lighting, the models that already detect defects do not localize them reliably — and the smallest defects, the ones hiding beside lettering or texture, are exactly where that difference matters most.
+The table makes the gap concrete. CAT is the strongest of the released models I tested at 33.87% on the five changed lights. The Anomalib runs and the released SuperADD bank land between 2% and 7%. My best single-image blend reaches 67.98%. Under changed lighting, the models that already detect defects do not localize them reliably — and the smallest defects, the ones hiding beside lettering or texture, are exactly where that difference matters most.
 
-The ensemble’s single-image heatmap scored **20.23 percentage points higher than my original tiled baseline** on the five changed lights. PatchCore had the strongest localization of the three Anomalib runs. [Ensemble results](results/can_ensemble_multiview.json) · [CAT and SuperADD settings](#7-comparison-with-released-cat-and-superadd) · [Anomalib experiment and scoring details](#13-testing-anomalib-on-can)
+The best single-image heatmap scored **1.36 percentage points higher than the original three-bank ensemble** on the five changed lights. PatchCore had the strongest localization of the three Anomalib runs. [Refined ensemble results](research_lab/results/diverse_ensemble.json) · [Original ensemble results](results/can_ensemble_multiview.json) · [CAT and SuperADD settings](#7-comparison-with-released-cat-and-superadd) · [Anomalib experiment and scoring details](#13-testing-anomalib-on-can)
 
 **Sheet Metal** gave me a different clue. On many missed parts, the heatmap already pointed near the flaw. Scoring those suspicious regions raised detections from **30 to 50 out of 75 defective captures** under changed lighting, with **three false rejects out of 20 good captures** in both runs. [How I traced the misses](#9-going-back-to-the-parts-i-missed)
 
@@ -43,7 +45,7 @@ The ensemble’s single-image heatmap scored **20.23 percentage points higher th
 
 If you’re curious how the model took shape, the full study is below. It follows the experiments from the first baseline to the missed images that gave me ideas for what to try next.
 
-**Jump to** [The data](#2-the-data-and-how-i-used-it) · [How I measured progress](#5-how-i-measured-progress) · [Experiments](#6-the-experiments-in-order) · [Leaderboard context](#8-where-the-website-benchmark-fits) · [Local dark contrast](#11-the-can-scratch-that-kept-me-working) · [Three banks and six views](#12-one-can-under-six-lights) · [Anomalib comparison](#13-testing-anomalib-on-can) · [Reproduce the study](#reproduce-the-study)
+**Jump to** [The data](#2-the-data-and-how-i-used-it) · [How I measured progress](#5-how-i-measured-progress) · [Experiments](#6-the-experiments-in-order) · [Leaderboard context](#8-where-the-website-benchmark-fits) · [Local dark contrast](#11-the-can-scratch-that-kept-me-working) · [Three banks and six views](#12-one-can-under-six-lights) · [Anomalib comparison](#13-testing-anomalib-on-can) · [Can ensemble refinements](#14-refining-the-can-ensemble) · [Reproduce the study](#reproduce-the-study)
 
 ### 1. The problem I investigated
 
@@ -486,7 +488,7 @@ For each of the 27 public scenes, the six-view method averages the single-view e
 
 The [six-view figure above](#my-best-result-on-can) shows Can 003, the same 131-pixel defect from the earlier examples. The shared color scale makes it easier to follow the strength of the response from one light to the next.
 
-The extra views added **0.91 points** over the single-view ensemble on the changed-light measure. Across all six lights the total gain over the published single-seed model was **3.59 points**, and under the five changed lights it was **3.68 points**. The lowest per-light score rose by **5.66 points** over the single-seed run. All six per-light scores are identical because each scene gets the same output for every light and its six annotations are pixel-identical. There are still only **27 distinct scenes**, including **15 defective ones**. For a camera that supplies just one image, **66.62%** is the relevant changed-light result. [Full rerun and per-light measurements](results/can_ensemble_multiview.json) · [Published single-seed measurements](results/can_local_contrast.json)
+The extra views added **0.91 points** over the single-view ensemble on the changed-light measure. Across all six lights the total gain over the published single-seed model was **3.59 points**, and under the five changed lights it was **3.68 points**. The lowest per-light score rose by **5.66 points** over the single-seed run. All six per-light scores are identical because each scene gets the same output for every light and its six annotations are pixel-identical. There are still only **27 distinct scenes**, including **15 defective ones**. For this version of the ensemble, the changed-light result from one photo was **66.62%**. [Full rerun and per-light measurements](results/can_ensemble_multiview.json) · [Published single-seed measurements](results/can_local_contrast.json)
 
 **What happened to the part decision?** The single-view ensemble’s peak cutoff came from the good validation captures. It caught **6/75** defective changed-light captures and falsely rejected **8/60** good ones. Rejecting a scene if *any* of its five changed views crossed that cutoff caught **3/15 defective scenes** and falsely rejected **5/12 good scenes**. One bright response could decide the fate of an entire can. Applying the same cutoff (2.532) to the **averaged** map caught **0/15 defective scenes** and falsely rejected **1/12 good scenes**. The validation set supplies only regular-light images, so the six-view comparisons used the single-view cutoff. The 67.53% measures localization across a range of pixel thresholds. I would use the map to guide a reviewer.
 
@@ -579,7 +581,50 @@ These ranges are untested projections from the experiment notes for full-size in
 | PaDiM | 2.20% / 2.14% | **≈8–18%** | **≈6–14%** |
 | STFPM | 2.09% / 2.08% | **≈15–30%** | **≈10–25%** |
 
-The notes also considered an optimistic PatchCore case of **35–40% AU-PRO across all six lights**. That would still be roughly 30 percentage points below the **67.53%** measured for the ensemble using six aligned photos per part.
+The notes also considered an optimistic PatchCore case of **35–40% AU-PRO across all six lights**. That would still be roughly 30 percentage points below the **67.53%** measured for the original ensemble using six aligned photos per part.
+
+### 14. Refining the Can ensemble
+
+The cache replay matched the original three-bank model’s published scores to two decimal places. It reached **66.71%** across all six lights and **66.62%** across the five changed lights from one photo, and **67.53%** with six aligned photos. The cache stores the deep feature maps before fusion and the calibration statistics for each bank, so I could test changes to the finished maps on CPU. [Baseline results](results/can_ensemble_multiview.json) · [Cached baseline and parameter sweep](research_lab/results/experiments_cached.json) · [Lab report](research_lab/REPORT.md)
+
+#### Making three versions of the heatmap
+
+The refinement keeps the frozen ResNet-18 features and native 256 × 256 tiles described above. The three banks use seeds **42, 7, and 99** and 4,096 reference features each, sampled from the same **412 good Can training images**. The **46 good validation images** supply the per-bank calibration for deep features and for the two sides of local contrast. The local contrast window is 25 × 25 pixels, with a denominator offset of 1.0. [Cache builder](research_lab/cache_champion.py) · [Branch calibration](local_contrast/detail_branch.py)
+
+1. **Tune the dark-detail map.** Smooth the stitched deep map with a Gaussian at σ = 2 pixels, then add the calibrated dark-detail map at weight **0.5**. Apply a **5 × 5 maximum filter**. For each image, subtract the score median and divide by the spread from the median to the **99.9th percentile**. Reduce each axis by a factor of **1.5**, store the scores as float16, and resize back to native dimensions for scoring.
+2. **Add two members that look for different signals.** The gradient member adds luminance gradient magnitude to the dark-detail recipe at weight **0.25**. The gradient uses centered horizontal and vertical differences and is scaled by its per-image median and upper spread. The two-polarity member combines calibrated dark and bright local contrast so both sides of a mark can contribute.
+3. **Average the finished maps.** Each member first averages its maps from the three banks. The selected member maps then get equal weight to give one map per photo. With six aligned photos of a part, one more pixelwise average gives the scene heatmap. I use the same public Can split and 5% pixel-FPR evaluator as in the original experiment. [Member scoring and replay](research_lab/experiments_diverse.py) · [Map normalization and resampling](local_contrast/prepare_submission.py)
+
+The recipes below all add their detail signals to the same calibrated deep map. Each follows the same post-processing from step 1.
+
+| Member | Detail added to the deep map |
+| --- | --- |
+| Dark detail | 0.5 × dark contrast |
+| Dark detail + gradient | 0.5 × dark contrast + 0.25 × luminance gradient |
+| Both polarities | 0.75 × (dark contrast + bright contrast) in the highest-scoring blend |
+
+#### How much the extra members helped
+
+| Public Can configuration · AU-PRO up to 5% pixel FPR | One photo, all six lights | One photo, five changed lights | Six aligned views, all / changed |
+| --- | ---: | ---: | ---: |
+| Original three-bank ensemble | 66.71% | 66.62% | 67.53% / 67.53% |
+| Tuned dark-detail member | 67.75% | 67.52% | 68.80% / 68.80% |
+| Dark detail + gradient members | 68.11% | 67.88% | 69.04% / 69.04% |
+| Dark detail + both-polarity members | 67.28% | 67.03% | 68.83% / 68.83% |
+| All three members, both-polarity weight 0.5 | 67.99% | 67.75% | 69.30% / 69.30% |
+| **All three members, both-polarity weight 0.75** | **68.17%** | **67.98%** | **69.36% / 69.36%** |
+
+The round-two blend reached **69.30%** with its two-polarity weight at 0.5. In the cache replay, raising that member’s weight to 0.75 brought the six-view result to **69.36%**, a **1.83-point** gain over the original ensemble. Six-view tiny-region overlap was **81.82%** in both the original and best runs. In the earlier polarity-only screen, both sides of local contrast gave **85.66% tiny-region overlap** and a **98.27** defect percentile with one photo, with lower overall AU-PRO than the dark-detail baseline. [Per-light replay results](research_lab/results/diverse_ensemble.json) · [Polarity-only screen](research_lab/results/experiments_cached.json)
+
+#### What the other tests showed
+
+The ResNet-18 multiscale test gave **68.78%** six-view AU-PRO with context features, **67.75%** with scaled context and fine features together, and **55.33%** with fine features alone. The compact SubspaceAD experiment reached **62.09%** in its six-view test. With the DINOv3 ConvNeXt multiscale model, context reached **12.79%** and adding fine features took it to **36.04%**. Those scores describe the local implementations on this split. In the round-one combination test, median pooling reached **66.61%** with six views and mean pooling reached **68.70%** using the same settings. Gamma 0.5 gained about **2.1 points** in a single-seed experiment. [Round-two results](research_lab/RESULTS_V2.md) · [Cached combination run](research_lab/results/experiments_combined.json)
+
+In a simpler single-seed detail test, the synthetic `LearnedFusion` combiner raised AU-PRO from **39.19%** for deep features alone to **44.88%**. Hand-weighted dark contrast at **0.5** reached **53.02%** in that same test. It independently supported the choice of weight under a different scoring pipeline. [Detail benchmark](research_lab/results/learned_fusion/can/benchmark.json) · [Research review](research_lab/DEEPER_RESEARCH.md) · [Experiment ideas](research_lab/IDEAS.md)
+
+Separate sweeps of bank seeds, weights, and post-processing reached **67.78%** six-view AU-PRO. The sweep using tile coordinates at weight 0.10 reached **67.73%** in its recorded configurations. [Bank sweep](results/ensemble_sweep.json) · [Coordinate-weighted sweep](results/ensemble_sweep_pos0.10.json)
+
+The tuning and evaluation used the same **27 public Can scenes**. Six photos of each part provide paired views, and the number of independent scenes stays at 27. A scene-disjoint holdout or MVTec’s private benchmark would be needed to see whether the gain carries over. The replay measures heatmap localization across pixel thresholds. The earlier pass/fail experiments show why a deployed part decision would need its own calibration.
 
 ## Reproduce the study
 
@@ -597,6 +642,17 @@ python -m local_contrast.showcase --scene-maps artifacts/can_multiview/can_003.n
 
 The evaluation saves `public_can.json` with the per-light results and `can_003.npz` with the maps for the example in `artifacts/can_multiview/`. Remove `--skip-inp` to include the within-image correction experiments.
 
+### Replay the refined Can ensemble
+
+From the repository root, use the Can dataset and the dependencies above. The first command builds a local cache on CUDA. Once the cache exists, the second command runs the map variants and the benchmark on CPU.
+
+```sh
+python -m research_lab.cache_champion
+python -m research_lab.experiments_diverse
+```
+
+The generated cache stays in `research_lab/cache/`. The replay writes fresh per-light metrics to `artifacts/research_lab/diverse_ensemble.json`. The other lab scripts and recorded results are linked from the report. [Lab commands and results](research_lab/REPORT.md#11-reproduce-my-results)
+
 ### Where I put the code
 
 | Files | What they do |
@@ -605,8 +661,13 @@ The evaluation saves `public_can.json` with the per-light results and `can_003.n
 | [Baseline experiments](experiments/baselines/) | Reproduce the native inspector, released CAT and SuperADD runs, and the studies on decision rules, lighting, and adaptation. |
 | [Detail experiments](experiments/detail/) | Test pixel-level detail signals, feature banks, and synthetic defects. |
 | [Refinement experiments](experiments/refinements/) | Reproduce the seed sweeps, transfer studies, and map and decision experiments. |
+| [Research lab](research_lab/) | Rebuild the feature-map cache, replay the new Can ensemble, and inspect the alternative approaches and recorded results. |
 | [Anomalib comparison](anomalib_testing/) | Run the Anomalib models and find the recorded logs, checkpoints, and preview images. |
 | [Measurements and figures](results/) | Saved reports, per-light scores, and examples from actual runs. |
+
+### Languages and tools
+
+All project code is Python. The inspectors, training loops and scoring run on Python 3.11, PyTorch 2.11 and torchvision; the Anomalib comparison adds Anomalib 2.7.2.dev0 with PyTorch Lightning. Image loading and masks use NumPy, Pillow, SciPy and tifffile, the metrics use NumPy, SciPy and scikit-learn, and the figures use Matplotlib and Pillow. GPU acceleration comes from PyTorch’s CUDA backend: the repository contains no custom CUDA, C++ or JavaScript. PowerShell appears only in the commands used to launch the long runs; it is not part of the codebase. Documentation and result files are Markdown, JSON, PNG and plain-text logs.
 
 ### Run the earlier inspectors and experiments
 
