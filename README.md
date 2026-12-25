@@ -8,13 +8,13 @@ Could an inspector tell when a change in conditions was making its predictions l
 
 ## My best result on Can
 
-The best Can heatmap reached **69.36% localization AU-PRO** on public MVTec AD 2 using six aligned photos of each part, up from **67.53%** with the original ensemble. With one photo at a time, the blend reached **67.98% across the five changed lights** and **68.17% across all six**. AU-PRO measures how well the heatmap covers individual defects up to a 5% pixel false-positive rate. I chose the new settings on this public split, so these are development results.
+The best Can heatmap reached **76.82% localization AU-PRO** on public MVTec AD 2 using six aligned photos of each part, fused by per-pixel **median** across lights. With one photo at a time, the best ensemble reached **74.01% across all six lights (73.45% across the five changed lights)**, up from 68.17% / 69.36% for the earlier diverse ensemble traced below. AU-PRO measures how well the heatmap covers individual defects up to a 5% pixel false-positive rate. I chose the new settings on this public split, so these are development results.
 
-The model compares ResNet-18 features from overlapping tiles at the photo’s original resolution with patches sampled from good cans. The new blend combines heatmaps that emphasize different clues. One looks for dark marks, another adds local edges, and a third looks at both dark and bright detail. Their average gives one heatmap per photo. When six aligned photos are available, averaging those maps emphasizes marks that stay in the same place under different lights. [How the refined ensemble works](#14-refining-the-can-ensemble) · [Per-light results](research_lab/results/diverse_ensemble.json)
+The model still compares ResNet-18 features from overlapping tiles at the photo’s original resolution with patches sampled from good cans. What changed in the December 2026 campaign: much larger reference banks (131072–262144 patches), a per-channel RGB dark-detail branch, native 128px tiles fused with 256px tiles, a LocalSubspace ensemble member, and median rather than mean fusion across lights. The single-view winner is the ens3 ensemble at 74.01%; the six-view winner is ens3 with median fusion at 76.82%. [Best single-view model](best_models/ens3_single_view/README.md) · [Best six-view model](best_models/ens3_median_six_view/README.md) · [Full experiment log](breakthrough/EXPERIMENT_LOG.md). The sections below follow the earlier work that led here, in order and with its original scores, ending with the [refined three-member ensemble](#14-refining-the-can-ensemble) that reached 68.17% single-view / 69.36% six-view.
 
 ![Six crops of the same Can defect, their single-view heatmaps, and the six-view mean beside the annotation](results/visuals/can_ensemble_views.png)
 
-*Each column shows the same 100 × 100 pixels of Can 003 under a different light, with a shared heatmap scale. On the right, the cyan outline marks the 131 annotated pixels and the panel below shows the six-view heatmap from the original three-bank model.*
+*Each column shows the same 100 × 100 pixels of Can 003 under a different light, with a shared heatmap scale. On the right, the cyan outline marks the 131 annotated pixels and the panel below shows the six-view mean heatmap from the original three-bank model (the current best six-view model replaces the mean with a median across lights).*
 
 ## How my model compared
 
@@ -26,7 +26,9 @@ Every model below takes one photo per prediction. All maps were scored with the 
 
 | Single-image model on public Can · AU-PRO up to 5% pixel FPR | Five changed lights | All six lights |
 | --- | ---: | ---: |
-| **My three-member ensemble** | **67.98%** | **68.17%** |
+| **My ens3 ensemble (2026 campaign)** | **73.45%** | **74.01%** |
+| My tile128+256 deep-fusion model | 73.72% | 74.07% |
+| My three-member ensemble (earlier, below) | 67.98% | 68.17% |
 | My dark-detail and gradient ensemble | 67.88% | 68.11% |
 | My original three-bank ensemble | 66.62% | 66.71% |
 | Released CAT checkpoint | 33.87% | 34.86% |
@@ -35,7 +37,7 @@ Every model below takes one photo per prediction. All maps were scored with the 
 | Anomalib PaDiM | 2.14% | 2.20% |
 | Anomalib STFPM | 2.08% | 2.09% |
 
-The table makes the gap concrete. CAT is the strongest of the released models I tested at 33.87% on the five changed lights. The Anomalib runs and the released SuperADD bank land between 2% and 7%. My best single-image blend reaches 67.98%. Under changed lighting, the models that already detect defects do not localize them reliably — and the smallest defects, the ones hiding beside lettering or texture, are exactly where that difference matters most.
+The table makes the gap concrete. CAT is the strongest of the released models I tested at 33.87% on the five changed lights. The Anomalib runs and the released SuperADD bank land between 2% and 7%. My ens3 ensemble reaches 73.45% on the five changed lights (74.01% across all six); the earlier three-member ensemble below it reached 67.98% / 68.17%. Under changed lighting, the models that already detect defects do not localize them reliably — and the smallest defects, the ones hiding beside lettering or texture, are exactly where that difference matters most.
 
 The best single-image heatmap scored **1.36 percentage points higher than the original three-bank ensemble** on the five changed lights. PatchCore had the strongest localization of the three Anomalib runs. [Refined ensemble results](research_lab/results/diverse_ensemble.json) · [Original ensemble results](results/can_ensemble_multiview.json) · [CAT and SuperADD settings](#7-comparison-with-released-cat-and-superadd) · [Anomalib experiment and scoring details](#13-testing-anomalib-on-can)
 
@@ -45,7 +47,7 @@ The best single-image heatmap scored **1.36 percentage points higher than the or
 
 If you’re curious how the model took shape, the full study is below. It follows the experiments from the first baseline to the missed images that gave me ideas for what to try next.
 
-**Jump to** [The data](#2-the-data-and-how-i-used-it) · [How I measured progress](#5-how-i-measured-progress) · [Experiments](#6-the-experiments-in-order) · [Leaderboard context](#8-where-the-website-benchmark-fits) · [Local dark contrast](#11-the-can-scratch-that-kept-me-working) · [Three banks and six views](#12-one-can-under-six-lights) · [Anomalib comparison](#13-testing-anomalib-on-can) · [Can ensemble refinements](#14-refining-the-can-ensemble) · [Reproduce the study](#reproduce-the-study)
+**Jump to** [The data](#2-the-data-and-how-i-used-it) · [How I measured progress](#5-how-i-measured-progress) · [Experiments](#6-the-experiments-in-order) · [Leaderboard context](#8-where-the-website-benchmark-fits) · [Local dark contrast](#11-the-can-scratch-that-kept-me-working) · [Three banks and six views](#12-one-can-under-six-lights) · [Anomalib comparison](#13-testing-anomalib-on-can) · [Can ensemble refinements](#14-refining-the-can-ensemble) · [2026 breakthrough campaign](#breakthrough-experiments-december-2026-two-new-best-models) · [Reproduce the study](#reproduce-the-study)
 
 ### 1. The problem I investigated
 
