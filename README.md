@@ -12,6 +12,22 @@ The best Can heatmap reached **76.82% localization AU-PRO** on public MVTec AD 2
 
 The model still compares ResNet-18 features from overlapping tiles at the photo’s original resolution with patches sampled from good cans. What changed in the December 2026 campaign: much larger reference banks (131072–262144 patches), a per-channel RGB dark-detail branch, native 128px tiles fused with 256px tiles, a LocalSubspace ensemble member, and median rather than mean fusion across lights. The single-view winner is the ens3 ensemble at 74.01%; the six-view winner is ens3 with median fusion at 76.82%. [Best single-view model](best_models/ens3_single_view/README.md) · [Best six-view model](best_models/ens3_median_six_view/README.md) · [Full experiment log](breakthrough/EXPERIMENT_LOG.md). The sections below follow the earlier work that led here, in order and with its original scores, ending with the [refined three-member ensemble](#14-refining-the-can-ensemble) that reached 68.17% single-view / 69.36% six-view.
 
+![The same 131-pixel Can defect under six lights: input crops on top, ens3 single-view heatmaps below on a shared scale, and the annotation beside the per-pixel median fusion](results/breakthrough_visuals/ens3_six_lights_median.png)
+
+*The current best model on the same defect used in the earlier sections: ens3 finds the mark under every light (final column: per-pixel median across the six maps, cyan outline = annotation). Scores are each map's maximum.*
+
+![Animated sweep of the same defect: input crop and ens3 heatmap under each of the six lights, ending with the median fusion](results/breakthrough_visuals/ens3_light_sweep.gif)
+
+*Same sweep as a short animation ([MP4 version](results/breakthrough_visuals/ens3_light_sweep.mp4)): the defect persists in place under every light while reflections move; the median across lights keeps the persistent mark. Generated from the saved ens3 maps by [`breakthrough/make_visuals2.py`](breakthrough/make_visuals2.py).*
+
+![Animated defect hunt: four defective cans under changed lights, ens3 heatmap first, then the true defect revealed in cyan](results/breakthrough_visuals/ens3_defect_hunt.gif)
+
+*Defect hunt (changed lights): each pair shows the input crop and the ens3 heatmap, then reveals the annotated defect in cyan. The model did not see these masks — overlaps like these are what the AU-PRO score measures.*
+
+![Ens3 on three defective cans under regular light: input crop, ens3 heatmap, and annotation with the model's top-response contour](results/breakthrough_visuals/ens3_examples.png)
+
+*Three more defective cans at regular light. Middle: ens3 heatmap (shared scale). Right: the annotated pixels in cyan with the model's strongest-response contour in yellow — it lands on the defect in all three, including defects sitting inside printed lettering.*
+
 ![Six crops of the same Can defect, their single-view heatmaps, and the six-view mean beside the annotation](results/visuals/can_ensemble_views.png)
 
 *Each column shows the same 100 × 100 pixels of Can 003 under a different light, with a shared heatmap scale. On the right, the cyan outline marks the 131 annotated pixels and the panel below shows the six-view mean heatmap from the original three-bank model (the current best six-view model replaces the mean with a median across lights).*
@@ -40,6 +56,10 @@ Every model below takes one photo per prediction. All maps were scored with the 
 The table makes the gap concrete. CAT is the strongest of the released models I tested at 33.87% on the five changed lights. The Anomalib runs and the released SuperADD bank land between 2% and 7%. My ens3 ensemble reaches 73.45% on the five changed lights (74.01% across all six); the earlier three-member ensemble below it reached 67.98% / 68.17%. Under changed lighting, the models that already detect defects do not localize them reliably — and the smallest defects, the ones hiding beside lettering or texture, are exactly where that difference matters most.
 
 The best single-image heatmap scored **1.36 percentage points higher than the original three-bank ensemble** on the five changed lights. PatchCore had the strongest localization of the three Anomalib runs. [Refined ensemble results](research_lab/results/diverse_ensemble.json) · [Original ensemble results](results/can_ensemble_multiview.json) · [CAT and SuperADD settings](#7-comparison-with-released-cat-and-superadd) · [Anomalib experiment and scoring details](#13-testing-anomalib-on-can)
+
+![Bar chart of public Can AU-PRO: earlier diverse ensemble, bank-131k, tile-128, tile128+256 fusion, ens3, and ens3 with median fusion, single-photo versus six-view](results/breakthrough_visuals/ens3_scores.png)
+
+*The December 2026 progression in one chart: bank scaling, tile-128, deep fusion and ensembling took single-photo localization from 68.17% to 74.07%, and ens3 with median multi-light fusion to 76.82%.*
 
 **Sheet Metal** gave me a different clue. On many missed parts, the heatmap already pointed near the flaw. Scoring those suspicious regions raised detections from **30 to 50 out of 75 defective captures** under changed lighting, with **three false rejects out of 20 good captures** in both runs. [How I traced the misses](#9-going-back-to-the-parts-i-missed)
 
