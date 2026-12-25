@@ -1,0 +1,207 @@
+{
+  "max": {
+    "by_light": {
+      "overexposed": {
+        "caught": 3,
+        "def": 15,
+        "fr": 1,
+        "good": 12
+      },
+      "shift_1": {
+        "caught": 1,
+        "def": 15,
+        "fr": 1,
+        "good": 12
+      },
+      "shift_2": {
+        "caught": 0,
+        "def": 15,
+        "fr": 5,
+        "good": 12
+      },
+      "shift_3": {
+        "caught": 0,
+        "def": 15,
+        "fr": 1,
+        "good": 12
+      },
+      "underexposed": {
+        "caught": 3,
+        "def": 15,
+        "fr": 7,
+        "good": 12
+      }
+    },
+    "totals_changed": {
+      "caught": 7,
+      "def": 75,
+      "fr": 15,
+      "good": 60,
+      "threshold": 1.87841796875
+    }
+  },
+  "top1e4": {
+    "by_light": {
+      "overexposed": {
+        "caught": 2,
+        "def": 15,
+        "fr": 1,
+        "good": 12
+      },
+      "shift_1": {
+        "caught": 2,
+        "def": 15,
+        "fr": 1,
+        "good": 12
+      },
+      "shift_2": {
+        "caught": 1,
+        "def": 15,
+        "fr": 0,
+        "good": 12
+      },
+      "shift_3": {
+        "caught": 1,
+        "def": 15,
+        "fr": 0,
+        "good": 12
+      },
+      "underexposed": {
+        "caught": 1,
+        "def": 15,
+        "fr": 3,
+        "good": 12
+      }
+    },
+    "totals_changed": {
+      "caught": 7,
+      "def": 75,
+      "fr": 5,
+      "good": 60,
+      "threshold": 1.436610460281372
+    }
+  },
+  "top1e3": {
+    "by_light": {
+      "overexposed": {
+        "caught": 1,
+        "def": 15,
+        "fr": 1,
+        "good": 12
+      },
+      "shift_1": {
+        "caught": 4,
+        "def": 15,
+        "fr": 1,
+        "good": 12
+      },
+      "shift_2": {
+        "caught": 1,
+        "def": 15,
+        "fr": 0,
+        "good": 12
+      },
+      "shift_3": {
+        "caught": 0,
+        "def": 15,
+        "fr": 1,
+        "good": 12
+      },
+      "underexposed": {
+        "caught": 1,
+        "def": 15,
+        "fr": 1,
+        "good": 12
+      }
+    },
+    "totals_changed": {
+      "caught": 7,
+      "def": 75,
+      "fr": 4,
+      "good": 60,
+      "threshold": 1.106497883796692
+    }
+  },
+  "local_contrast": {
+    "by_light": {
+      "overexposed": {
+        "caught": 1,
+        "def": 15,
+        "fr": 1,
+        "good": 12
+      },
+      "shift_1": {
+        "caught": 1,
+        "def": 15,
+        "fr": 1,
+        "good": 12
+      },
+      "shift_2": {
+        "caught": 0,
+        "def": 15,
+        "fr": 1,
+        "good": 12
+      },
+      "shift_3": {
+        "caught": 0,
+        "def": 15,
+        "fr": 0,
+        "good": 12
+      },
+      "underexposed": {
+        "caught": 5,
+        "def": 15,
+        "fr": 5,
+        "good": 12
+      }
+    },
+    "totals_changed": {
+      "caught": 7,
+      "def": 75,
+      "fr": 8,
+      "good": 60,
+      "threshold": 1.080641333192717
+    }
+  },
+  "spatial": {
+    "by_light": {
+      "overexposed": {
+        "caught": 2,
+        "def": 15,
+        "fr": 1,
+        "good": 12
+      },
+      "shift_1": {
+        "caught": 2,
+        "def": 15,
+        "fr": 1,
+        "good": 12
+      },
+      "shift_2": {
+        "caught": 1,
+        "def": 15,
+        "fr": 0,
+        "good": 12
+      },
+      "shift_3": {
+        "caught": 1,
+        "def": 15,
+        "fr": 0,
+        "good": 12
+      },
+      "underexposed": {
+        "caught": 1,
+        "def": 15,
+        "fr": 3,
+        "good": 12
+      }
+    },
+    "totals_changed": {
+      "caught": 7,
+      "def": 75,
+      "fr": 5,
+      "good": 60,
+      "threshold": 1.43573286543767
+    }
+  }
+}

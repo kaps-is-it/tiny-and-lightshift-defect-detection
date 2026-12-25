@@ -1,0 +1,38 @@
+{
+  "ens1_base": {
+    "single": 0.7164829834129979
+  },
+  "member_localsub": {
+    "single": 0.6387397926273868
+  },
+  "localsub_add_equal": {
+    "single": 0.7304925151353469,
+    "six": 0.7527927271012359
+  },
+  "localsub_blend25": {
+    "single": 0.7304925151353469,
+    "six": 0.7527927271012359
+  },
+  "member_synth": {
+    "single": 0.2962088885933151
+  },
+  "synth_add_equal": {
+    "single": 0.7127685237190758,
+    "six": 0.7275926937528076
+  },
+  "synth_blend25": {
+    "single": 0.7127685237190758,
+    "six": 0.7275926937528076
+  },
+  "member_dino_best": {
+    "single": 0.3627246739794945
+  },
+  "dino_best_add_equal": {
+    "single": 0.6424278992106613,
+    "six": 0.6769988938411253
+  },
+  "dino_best_blend25": {
+    "single": 0.6424278992106613,
+    "six": 0.6769988938411253
+  }
+}

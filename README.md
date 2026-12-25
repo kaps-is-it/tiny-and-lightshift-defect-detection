@@ -763,6 +763,36 @@ python -m anomalib_testing.research_stfpm_eval
 
 The first command fits all three models. In the recorded run, STFPM training was stopped after saving epoch 130. The second command works on its own and scores that saved checkpoint. The three recorded checkpoints use Git LFS. If the checkout has pointer files, run `git lfs pull` before loading the weights. The `all6`, `changed5`, `worst`, and `tiny` fields in the original logs are the values used above. [Recorded checkpoints and previews](anomalib_testing/results/) · [STFPM checkpoint](anomalib_testing/results/Stfpm/MVTecAD2/can/v0/weights/lightning/model.ckpt)
 
+## Breakthrough experiments (December 2026): two new best models
+
+After the study above, I ran a second, larger experiment campaign (`breakthrough/`, ~80 logged variants in [`breakthrough/EXPERIMENT_LOG.md`](breakthrough/EXPERIMENT_LOG.md)) aimed at the remaining gaps: bank coverage, tile scale, the pixel branch, and greedy ensembling of finished maps. All scores below are public Can AU-PRO at the 5% pixel-FPR limit, single photo unless stated, tuned on the same public split as the earlier sections.
+
+### Top winners
+
+| Model | Single-view | Six-view |
+| --- | ---: | ---: |
+| Project champion above (diverse three-member ensemble) | 68.17% | 69.36% |
+| Bank 131072 + per-channel branch | 70.59% | 73.54% |
+| Tile-128 @ bank 131072 + per-channel branch | 72.74% | 73.95% |
+| Deep fusion tile128 + tile256 @ bank 131072 | 74.07% | 75.81% |
+| **Ens3 ensemble (big banks + LocalSubspace + tile128)** | **74.01%** | 75.69% |
+| **Ens3 + median multi-light fusion** | — | **76.82%** |
+
+The two best models are packaged with their exact experiment scripts and per-stage results: [`best_models/ens3_single_view/`](best_models/ens3_single_view/README.md) (74.01% single-view) and [`best_models/ens3_median_six_view/`](best_models/ens3_median_six_view/README.md) (76.82% six-view). A private-split submission with the new recipe for all eight categories was also generated locally (`breakthrough/submission_v1/`, Can v2 in `breakthrough/submission_v2/`; map files are not committed).
+
+### What mattered, in order
+
+- **Bank size.** Uniform banks grew monotonically: 4096 → 16384 → 65536 → 131072 gave 64.25% → 65.47% → 69.34% → 70.59% single-view (per-channel branch). K-center coreset selection at the same sizes was worse (66.55–67.23%), and the full 300k pool was worse than 131k — coverage of typical patches matters more than boundary coverage.
+- **Tile size 128.** Native 128px tiles at bank 131072 reached 72.74% alone (vs 70.59% at 256px) and fused with the 256-scale deep map to 74.07%. Tile 384 was poor (49.34%).
+- **Per-channel pixel branch.** Averaging per-channel (R, G, B) dark z-scores beat the luminance branch by ~1.3 points and stacks with bank scaling. Guard-excluded CFAR annuli, robust-MAD, sigma-clipped and sector-median backgrounds, Difference-of-Gaussians/black-hat/Gaussian bandpass, Lab/opponent chroma channels, and multi-radius variants all lost to the tight r25 box statistic.
+- **Greedy ensembling of finished maps.** Ens1 (131k + bagged-4096 + 262k members) reached 71.65% / 74.23%; adding the LocalSubspace member (63.87% alone, but strong tiny-region coverage) and then tile128 gave ens3 at 74.01% / 75.69%. Synthetic-defect UNet and DINO members hurt the blend and were excluded.
+- **Median multi-light fusion.** Per-pixel median across the six aligned lights beat the mean by 0.4–1.1 points (76.82% on ens3 maps): real defects are dark in every light, reflections are not.
+- **Transfer.** The bank-65536 recipe on the other categories (single-view): Fabric 59.19%, Fruit Jelly 49.33%, Rice 25.65%, Sheet Metal 56.33% (bright polarity), Vial 51.14%, Wall Plugs 50.91%, Walnuts 49.91% (branch weight 0.25) — above the earlier native-fusion table on every category except Walnuts.
+
+### What did not work
+
+Cosine and per-channel-standardised distances (42.29% / 60.60% — feature magnitude carries signal), PCA whitening alone (neutral but kept as a diverse member in earlier probes), drift-subspace projection before kNN (neutral at r=4; Bures–Monge alignment helped only at bank 4096, +1.7, and not at bank 131072), DePrint residual projection, per-location Gaussians, neighbourhood predictors, local-scaling distances (7.98%), hybrid euclid+cosine, WideResNet-50 backbone (53.96%), DINOv2/DINOv3 tile banks (33–37%), token autoencoders, GLASS-style feature heads, synthetic-defect UNet (29.62% alone; synthetic-to-real transfer is the bottleneck), SimCLR fine-tuning (51.56%), and a grouped-split supervised-on-public segmentation head (30.14% grouped-val AU-PRO). Part decisions remain the open weakness: at validation-fitted thresholds the best maps still catch only 7/75 changed-light defective captures, even though localization improved by ~6 points — heatmap ranking and pass/fail calibration remain separate problems.
+
 ## What I learned
 
 The controlled comparison shows that retaining native image detail can substantially improve small-defect localization. Combining feature scales improved tiny-region coverage across the categories in the study. The photometric, scoring, and adaptation experiments showed how easily a promising Can result could fail to transfer or move the pass/fail trade-off.

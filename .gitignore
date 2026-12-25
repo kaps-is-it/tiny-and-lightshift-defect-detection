@@ -9,3 +9,15 @@ __pycache__/
 /.pytest_cache/
 /submission*/
 /submission*.tar.gz
+/breakthrough/cache_*/
+breakthrough/cache_tile128_pool.npy
+breakthrough/members/
+breakthrough/submission_v1/
+breakthrough/submission_v2/
+breakthrough/submission_supervised/
+breakthrough/ens1_maps.npz
+breakthrough/ens3_maps.npz
+breakthrough/finetune_resnet18.pt
+breakthrough/synth1/*.pt
+breakthrough/supervised_can/*.pt
+breakthrough/glass1/*.pt
